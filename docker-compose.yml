@@ -1,0 +1,30 @@
+# Phase 1 stack. Later phases add: redis, nats (or redpanda), prometheus, grafana, otel-collector.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ledgerflow
+      POSTGRES_PASSWORD: ledgerflow
+      POSTGRES_DB: ledgerflow
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledgerflow"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://ledgerflow:ledgerflow@postgres:5432/ledgerflow?sslmode=disable
+      WEBHOOK_SECRETS: dev-secret-change-me
+      PROVIDER_LATENCY_MS: "50"
+      PROVIDER_TIMEOUT_RATE: "0"
+      PROVIDER_5XX_RATE: "0"
+    ports: ["8080:8080"]
+
+volumes:
+  pgdata:
